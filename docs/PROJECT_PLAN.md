@@ -170,26 +170,21 @@ type ActionResult =
 
 - `GET /api/entities` (כולל `bbox`) יתווסף רק כשיהיה צרכן חיצוני: ייצוא CSV/GeoJSON, מצב "Table within current viewport" או אפליקציה אחרת.
 
-## 6. מודל SQL מוצע
+## 6. מודל נתונים
 
-```sql
-CREATE TABLE entities (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name VARCHAR(255) NOT NULL,
-  category VARCHAR(100) NOT NULL,
-  status VARCHAR(100) NOT NULL,
-  address TEXT,
-  description TEXT,
-  geometry geometry(Geometry, 4326) NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
+מקור האמת הוא `src/server/db/schema.ts` (Drizzle). ה־SQL המלא נמצא במיגרציות שבתיקיית `drizzle/`.
 
-CREATE INDEX entities_geometry_gist ON entities USING GIST (geometry);
-CREATE INDEX entities_category_idx ON entities (category);
-CREATE INDEX entities_status_idx ON entities (status);
-CREATE INDEX entities_name_idx ON entities (name);
-```
+- **טבלה:** `entities` עם השדות מסעיף 2. `geometry` מוגדר כ־`geometry(Geometry, 4326)`.
+- **אילוצים:**
+  - `entities_geometry_type_check`: רק `POINT` או `POLYGON`.
+  - `entities_geometry_valid_check`: `ST_IsValid`, כדי למנוע למשל פוליגון שחותך את עצמו.
+- **אינדקסים:**
+  - GIST על `geometry`.
+  - btree על `category`, `status`, `name` ו־`created_at`.
+  - GIN עם `pg_trgm` על `name`, `address` ו־`description`, לחיפוש `ILIKE '%...%'`.
+- **Trigger:** `entities_set_updated_at` מעדכן את `updated_at` בכל UPDATE.
+- **ערכי `category` / `status`:** עמודות VARCHAR. הערכים המותרים מוגדרים כ־Zod enum ב־`src/lib/validation/entity-schema.ts`, כך שהוספת ערך לא דורשת מיגרציה.
+- **גיאומטריה:** נכתבת כ־GeoJSON (`ST_GeomFromGeoJSON`) ונקראת תמיד דרך `ST_AsGeoJSON`.
 
 ## 7. מבנה קבצים מוצע
 

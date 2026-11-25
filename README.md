@@ -15,6 +15,9 @@ See [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) for the full plan.
 cp .env.example .env          # then edit the password
 docker compose up -d          # PostGIS on :5432, Martin on :3001
 pnpm install
+pnpm db:migrate               # apply migrations in drizzle/
+pnpm db:seed                  # 1,000 dev entities
+docker compose restart martin # Martin discovers tables only at startup
 pnpm dev                      # → http://localhost:3000
 ```
 
@@ -27,6 +30,10 @@ pnpm dev                      # → http://localhost:3000
 | `start`       | Run the production build                                   |
 | `lint`        | ESLint                                                     |
 | `typecheck`   | Generate route types + `tsc --noEmit`                      |
+| `db:generate` | Generate a migration from `src/server/db/schema.ts`        |
+| `db:migrate`  | Apply pending migrations                                   |
+| `db:studio`   | Open Drizzle Studio                                        |
+| `db:seed`     | **Replace** all entities with dev data (`-- --count=N`)    |
 
 ## Services
 
