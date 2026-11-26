@@ -30,6 +30,8 @@ pnpm dev                      # → http://localhost:3000
 | `start`       | Run the production build                                   |
 | `lint`        | ESLint                                                     |
 | `typecheck`   | Generate route types + `tsc --noEmit`                      |
+| `test`        | Vitest (integration tests use the `<db>_test` database)    |
+| `test:watch`  | Vitest in watch mode                                       |
 | `db:generate` | Generate a migration from `src/server/db/schema.ts`        |
 | `db:migrate`  | Apply pending migrations                                   |
 | `db:studio`   | Open Drizzle Studio                                        |

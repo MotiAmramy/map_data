@@ -9,7 +9,11 @@ import type {
 export type EntityCategory = z.infer<typeof entityCategorySchema>;
 export type EntityStatus = z.infer<typeof entityStatusSchema>;
 export type EntityGeometry = z.infer<typeof entityGeometrySchema>;
+export type EntityGeometryType = EntityGeometry["type"];
 export type EntityInput = z.infer<typeof entityInputSchema>;
+
+/** [minLon, minLat, maxLon, maxLat] */
+export type BoundingBox = [number, number, number, number];
 
 export type Entity = {
   id: string;
@@ -19,6 +23,19 @@ export type Entity = {
   address: string | null;
   description: string | null;
   geometry: EntityGeometry;
-  createdAt: Date;
-  updatedAt: Date;
+  /** ISO 8601 */
+  createdAt: string;
+  /** ISO 8601 */
+  updatedAt: string;
+};
+
+/** Table row: no coordinates, only what the table renders and the map needs to focus it. */
+export type EntityListItem = Omit<Entity, "geometry"> & {
+  geometryType: EntityGeometryType;
+  bbox: BoundingBox;
+};
+
+export type EntityListResult = {
+  rows: EntityListItem[];
+  total: number;
 };

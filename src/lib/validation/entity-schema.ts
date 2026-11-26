@@ -11,6 +11,7 @@ export const ENTITY_CATEGORIES = [
 
 export const ENTITY_STATUSES = ["active", "inactive", "planned", "archived"] as const;
 
+export const entityIdSchema = z.uuid();
 export const entityCategorySchema = z.enum(ENTITY_CATEGORIES);
 export const entityStatusSchema = z.enum(ENTITY_STATUSES);
 
