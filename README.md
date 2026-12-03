@@ -17,7 +17,7 @@ docker compose up -d          # PostGIS on :5432, Martin on :3001
 pnpm install
 pnpm db:migrate               # apply migrations in drizzle/
 pnpm db:seed                  # 1,000 dev entities
-docker compose restart martin # Martin discovers tables only at startup
+docker compose restart martin # Martin resolves its tile functions only at startup
 pnpm dev                      # → http://localhost:3000
 ```
 
@@ -42,4 +42,4 @@ pnpm dev                      # → http://localhost:3000
 | Service  | URL                            | Check                                  |
 | -------- | ------------------------------ | -------------------------------------- |
 | PostGIS  | `localhost:5432`               | `SELECT postgis_full_version();`       |
-| Martin   | http://localhost:3001          | `/health`, `/catalog`                  |
+| Martin   | http://localhost:3001          | `/health`, `/catalog` (`entity_points`, `entity_polygons`) — config in `martin/config.yaml` |

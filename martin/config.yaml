@@ -1,0 +1,18 @@
+# Martin tile server configuration — only explicitly listed sources are published.
+# Entities are editable, so the server-side tile cache is off (revisit in stage 8 load tests).
+cache_size_mb: 0
+
+postgres:
+  connection_string: ${MARTIN_DATABASE_URL}
+  auto_publish: false
+  functions:
+    entity_points:
+      schema: public
+      function: entity_points
+      minzoom: 0
+      maxzoom: 14
+    entity_polygons:
+      schema: public
+      function: entity_polygons
+      minzoom: 12
+      maxzoom: 14

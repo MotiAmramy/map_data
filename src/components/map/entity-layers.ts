@@ -1,9 +1,14 @@
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 import type { EntityCategory } from "@/types/entity";
 
-export const ENTITIES_SOURCE_ID = "entities";
-/** Martin names the MVT layer after the table. */
-const ENTITIES_SOURCE_LAYER = "entities";
+/**
+ * Martin function sources (see martin/config.yaml and drizzle/0003_entity_tile_functions.sql).
+ * Points: clustered below zoom 12, individual from 12. Polygons: shapes from zoom 12.
+ */
+export const TILE_SOURCES = {
+  points: { id: "entity-points", martinSource: "entity_points", minzoom: 0, maxzoom: 14 },
+  polygons: { id: "entity-polygons", martinSource: "entity_polygons", minzoom: 12, maxzoom: 14 },
+} as const;
 
 const CATEGORY_COLORS: Record<EntityCategory, string> = {
   building: "#4f6bed",
@@ -14,6 +19,7 @@ const CATEGORY_COLORS: Record<EntityCategory, string> = {
   infrastructure: "#5c677d",
 };
 const FALLBACK_COLOR = "#868e96";
+const CLUSTER_COLOR = "#1971c2";
 const HOVER_COLOR = "#fab005";
 const SELECTED_COLOR = "#1c7ed6";
 
@@ -35,17 +41,20 @@ const categoryColor: ExpressionSpecification = [
   FALLBACK_COLOR,
 ];
 
-const isPoint: ExpressionSpecification = ["==", ["geometry-type"], "Point"];
-const isPolygon: ExpressionSpecification = ["==", ["geometry-type"], "Polygon"];
+const isCluster: ExpressionSpecification = [">", ["get", "point_count"], 1];
+const isSingle: ExpressionSpecification = ["==", ["get", "point_count"], 1];
+const always: ExpressionSpecification = ["boolean", true];
 
 /** Filter matching one entity id; an empty id matches nothing. */
-export function idFilter(geometryFilter: ExpressionSpecification, id: string | null): ExpressionSpecification {
-  return ["all", geometryFilter, ["==", ["get", "id"], id ?? ""]];
+export function idFilter(baseFilter: ExpressionSpecification, id: string | null): ExpressionSpecification {
+  return ["all", baseFilter, ["==", ["get", "id"], id ?? ""]];
 }
 
 export const LAYER_IDS = {
   polygonFill: "entities-polygon-fill",
   polygonOutline: "entities-polygon-outline",
+  clusters: "entities-clusters",
+  clusterCount: "entities-cluster-count",
   points: "entities-points",
   hoverPolygon: "entities-hover-polygon",
   hoverPoint: "entities-hover-point",
@@ -53,46 +62,79 @@ export const LAYER_IDS = {
   selectedPoint: "entities-selected-point",
 } as const;
 
-/** Layers that respond to clicks and hover. */
-export const INTERACTIVE_LAYER_IDS = [LAYER_IDS.points, LAYER_IDS.polygonFill];
+export const CLUSTER_LAYER_ID = LAYER_IDS.clusters;
 
-/** Highlight layers and the geometry filter each one combines with the entity id. */
+/** Layers that respond to clicks and hover, topmost first. */
+export const INTERACTIVE_LAYER_IDS = [LAYER_IDS.clusters, LAYER_IDS.points, LAYER_IDS.polygonFill];
+
+/** Highlight layers and the base filter each one combines with the entity id. */
 export const HIGHLIGHT_LAYERS = {
   hover: [
-    { id: LAYER_IDS.hoverPolygon, geometryFilter: isPolygon },
-    { id: LAYER_IDS.hoverPoint, geometryFilter: isPoint },
+    { id: LAYER_IDS.hoverPolygon, baseFilter: always },
+    { id: LAYER_IDS.hoverPoint, baseFilter: isSingle },
   ],
   selected: [
-    { id: LAYER_IDS.selectedPolygon, geometryFilter: isPolygon },
-    { id: LAYER_IDS.selectedPoint, geometryFilter: isPoint },
+    { id: LAYER_IDS.selectedPolygon, baseFilter: always },
+    { id: LAYER_IDS.selectedPoint, baseFilter: isSingle },
   ],
 } as const;
 
-const sourceFields = { source: ENTITIES_SOURCE_ID, "source-layer": ENTITIES_SOURCE_LAYER } as const;
+const pointSource = {
+  source: TILE_SOURCES.points.id,
+  "source-layer": TILE_SOURCES.points.martinSource,
+} as const;
+const polygonSource = {
+  source: TILE_SOURCES.polygons.id,
+  "source-layer": TILE_SOURCES.polygons.martinSource,
+} as const;
 
 export const ENTITY_LAYERS: LayerSpecification[] = [
   {
     id: LAYER_IDS.polygonFill,
     type: "fill",
-    ...sourceFields,
-    filter: isPolygon,
+    ...polygonSource,
     paint: { "fill-color": categoryColor, "fill-opacity": 0.35 },
   },
   {
     id: LAYER_IDS.polygonOutline,
     type: "line",
-    ...sourceFields,
-    filter: isPolygon,
+    ...polygonSource,
     paint: { "line-color": categoryColor, "line-width": 1.5 },
+  },
+  {
+    id: LAYER_IDS.clusters,
+    type: "circle",
+    ...pointSource,
+    filter: isCluster,
+    paint: {
+      "circle-color": CLUSTER_COLOR,
+      "circle-opacity": 0.85,
+      "circle-radius": ["step", ["get", "point_count"], 14, 10, 18, 50, 24, 200, 30],
+      "circle-stroke-color": "#ffffff",
+      "circle-stroke-width": 2,
+    },
+  },
+  {
+    id: LAYER_IDS.clusterCount,
+    type: "symbol",
+    ...pointSource,
+    filter: isCluster,
+    layout: {
+      "text-field": ["to-string", ["get", "point_count"]],
+      "text-font": ["Noto Sans Bold"],
+      "text-size": 12,
+      "text-allow-overlap": true,
+    },
+    paint: { "text-color": "#ffffff" },
   },
   {
     id: LAYER_IDS.points,
     type: "circle",
-    ...sourceFields,
-    filter: isPoint,
+    ...pointSource,
+    filter: isSingle,
     paint: {
       "circle-color": categoryColor,
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 3, 14, 7],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4, 14, 7],
       "circle-stroke-color": "#ffffff",
       "circle-stroke-width": 1,
     },
@@ -100,15 +142,15 @@ export const ENTITY_LAYERS: LayerSpecification[] = [
   {
     id: LAYER_IDS.hoverPolygon,
     type: "line",
-    ...sourceFields,
-    filter: idFilter(isPolygon, null),
+    ...polygonSource,
+    filter: idFilter(always, null),
     paint: { "line-color": HOVER_COLOR, "line-width": 3 },
   },
   {
     id: LAYER_IDS.hoverPoint,
     type: "circle",
-    ...sourceFields,
-    filter: idFilter(isPoint, null),
+    ...pointSource,
+    filter: idFilter(isSingle, null),
     paint: {
       "circle-color": "rgba(0,0,0,0)",
       "circle-radius": 10,
@@ -119,15 +161,15 @@ export const ENTITY_LAYERS: LayerSpecification[] = [
   {
     id: LAYER_IDS.selectedPolygon,
     type: "line",
-    ...sourceFields,
-    filter: idFilter(isPolygon, null),
+    ...polygonSource,
+    filter: idFilter(always, null),
     paint: { "line-color": SELECTED_COLOR, "line-width": 4 },
   },
   {
     id: LAYER_IDS.selectedPoint,
     type: "circle",
-    ...sourceFields,
-    filter: idFilter(isPoint, null),
+    ...pointSource,
+    filter: idFilter(isSingle, null),
     paint: {
       "circle-color": SELECTED_COLOR,
       "circle-radius": 9,
