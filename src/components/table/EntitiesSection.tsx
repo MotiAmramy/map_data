@@ -1,17 +1,15 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useState, useTransition } from "react";
-import { DeleteEntityDialog } from "@/components/entity/DeleteEntityDialog";
-import { EntityFormDialog } from "@/components/entity/EntityFormDialog";
+import { useCallback, useTransition } from "react";
 import { EntitiesPagination } from "@/components/table/EntitiesPagination";
 import { EntitiesTable } from "@/components/table/EntitiesTable";
 import { EntitiesToolbar } from "@/components/table/EntitiesToolbar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { buildEntityQueryString, type EntityListQuery } from "@/lib/validation/search-params";
-import { useSelectionStore } from "@/stores/selection-store";
-import type { EntityListItem, EntityListResult } from "@/types/entity";
+import { useEntityDialogsStore } from "@/stores/entity-dialogs-store";
+import type { EntityListResult } from "@/types/entity";
 
 export type QueryHistoryMode = "push" | "replace";
 
@@ -29,10 +27,8 @@ export function EntitiesSection({ query, result }: EntitiesSectionProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
-  const [editingEntityId, setEditingEntityId] = useState<string | null>(null);
-  const [deletingEntity, setDeletingEntity] = useState<EntityListItem | null>(null);
-  const selectedEntityId = useSelectionStore((state) => state.selectedEntityId);
-  const selectEntity = useSelectionStore((state) => state.selectEntity);
+  const openEdit = useEntityDialogsStore((state) => state.openEdit);
+  const openDelete = useEntityDialogsStore((state) => state.openDelete);
 
   /**
    * Any change other than an explicit page change returns to page 1.
@@ -87,25 +83,13 @@ export function EntitiesSection({ query, result }: EntitiesSectionProps) {
               rows={result.rows}
               query={query}
               onQueryChange={updateQuery}
-              onEdit={(row) => setEditingEntityId(row.id)}
-              onDelete={setDeletingEntity}
+              onEdit={(row) => openEdit(row.id)}
+              onDelete={(row) => openDelete({ id: row.id, name: row.name })}
             />
             <EntitiesPagination query={query} total={result.total} onQueryChange={updateQuery} />
           </>
         )}
       </div>
-
-      <EntityFormDialog
-        open={editingEntityId !== null}
-        onOpenChange={(open) => !open && setEditingEntityId(null)}
-        entityId={editingEntityId}
-        onSuccess={selectEntity}
-      />
-      <DeleteEntityDialog
-        entity={deletingEntity}
-        onClose={() => setDeletingEntity(null)}
-        onDeleted={(id) => id === selectedEntityId && selectEntity(null)}
-      />
     </section>
   );
 }

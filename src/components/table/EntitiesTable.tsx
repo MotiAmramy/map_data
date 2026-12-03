@@ -65,7 +65,7 @@ function SortIcon({ isActive, direction }: { isActive: boolean; direction: "asc"
 
 export function EntitiesTable({ rows, query, onQueryChange, onEdit, onDelete }: EntitiesTableProps) {
   const selectedEntityId = useSelectionStore((state) => state.selectedEntityId);
-  const toggleEntity = useSelectionStore((state) => state.toggleEntity);
+  const toggleEntityWithFocus = useSelectionStore((state) => state.toggleEntityWithFocus);
   const hoverEntity = useSelectionStore((state) => state.hoverEntity);
 
   const sortBy = (field: EntitySortField) => {
@@ -116,7 +116,7 @@ export function EntitiesTable({ rows, query, onQueryChange, onEdit, onDelete }: 
             return (
               <tr
                 key={row.id}
-                onClick={() => toggleEntity(row.id)}
+                onClick={() => toggleEntityWithFocus(row.id, row.bbox)}
                 onMouseEnter={() => hoverEntity(row.id)}
                 onMouseLeave={() => hoverEntity(null)}
                 aria-selected={isSelected}

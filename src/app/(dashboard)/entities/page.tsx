@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { CreateEntityButton } from "@/components/entity/CreateEntityButton";
+import { EntityDialogs } from "@/components/entity/EntityDialogs";
+import { EntityMapLoader } from "@/components/map/EntityMapLoader";
 import { EntitiesSection } from "@/components/table/EntitiesSection";
 import { EntitiesTableSkeleton } from "@/components/table/EntitiesTableSkeleton";
 import { parseEntitySearchParams } from "@/lib/validation/search-params";
@@ -21,9 +23,11 @@ export default function EntitiesPage({ searchParams }: EntitiesPageProps) {
         <h1 className="text-2xl font-semibold">ישויות</h1>
         <CreateEntityButton />
       </header>
+      <EntityMapLoader />
       <Suspense fallback={<EntitiesTableSkeleton />}>
         <EntitiesResults searchParams={searchParams} />
       </Suspense>
+      <EntityDialogs />
     </main>
   );
 }

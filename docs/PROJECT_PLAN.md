@@ -202,7 +202,7 @@ src/
 │   ├── map/
 │   │   ├── EntityMap.tsx         # 'use client' — מעטפת MapLibre
 │   │   ├── EntityMapLoader.tsx   # 'use client' — dynamic(..., { ssr: false })
-│   │   └── EntityLayers.tsx      # 'use client' — נקודות, פוליגונים ו־clusters
+│   │   └── entity-layers.ts      # layer specs: נקודות, פוליגונים, hover/selected highlight
 │   ├── table/
 │   │   ├── EntitiesSection.tsx   # 'use client' — useTransition + updateQuery → URL, dialogs
 │   │   ├── EntitiesTable.tsx     # 'use client' — <table> רגיל, sorting headers, בחירת שורה
@@ -213,7 +213,8 @@ src/
 │   │   ├── EntityForm.tsx        # 'use client' — טופס ו־geometry, useActionState
 │   │   ├── EntityFormDialog.tsx  # create/edit (edit טוען דרך useEntity)
 │   │   ├── CreateEntityButton.tsx
-│   │   ├── EntityDetails.tsx     # 'use client' — useQuery על /api/entities/[id] (שלב 5)
+│   │   ├── EntityDetails.tsx     # Side Panel על המפה — useEntity
+│   │   ├── EntityDialogs.tsx     # נקודת mount יחידה לדיאלוגים
 │   │   └── DeleteEntityDialog.tsx
 │   ├── ui/                       # shadcn/ui (Radix, RTL)
 │   └── Providers.tsx             # DirectionProvider + QueryClientProvider
@@ -227,7 +228,9 @@ src/
 │   ├── validation/entity-schema.ts   # Zod — משותף ללקוח ולשרת
 │   ├── validation/search-params.ts   # Zod לפרסור searchParams
 │   └── geo/geometry.ts               # עזרי GeoJSON/PostGIS
-├── stores/selection-store.ts         # Zustand — selected/hovered/viewport/tilesVersion
+├── stores/
+│   ├── selection-store.ts            # Zustand — selected/hovered/focusRequest/tilesVersion
+│   └── entity-dialogs-store.ts       # פתיחת דיאלוגים מהטבלה, מה־Side Panel ומה־header
 └── types/entity.ts                   # מודלים משותפים
 ```
 

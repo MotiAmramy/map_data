@@ -19,6 +19,9 @@ services:
   martin:
     image: ghcr.io/maplibre/martin:1.16.1
     restart: unless-stopped
+    # Entities are editable, so a server-side tile cache would serve stale tiles after mutations.
+    # Revisit with the stage-8 load tests.
+    command: ["--cache-size", "0"]
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     ports:
