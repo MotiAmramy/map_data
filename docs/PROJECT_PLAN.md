@@ -64,7 +64,8 @@
 - Zustand למצב UI בלבד: `selectedEntityId`, `hoveredEntityId`, `viewport`, `tilesVersion`.
 - TanStack Query לשליפת פרטי ישות בודדת מצד הלקוח בלבד (Side Panel אחרי לחיצה במפה).
 - MapLibre GL JS להצגת המפה.
-- ספריית table מוכנה כגון TanStack Table או Data Grid מותאם.
+- טבלת `<table>` רגילה: sorting, filtering ו־pagination מתבצעים בשרת, כך שאין צורך בספריית table.
+- shadcn/ui (Radix, `rtl: true`) לרכיבי UI: dialogs, selects, inputs.
 - Zod לשכבת validation משותפת לשרת וללקוח.
 
 ### שכבת Backend
@@ -192,9 +193,8 @@ type ActionResult =
 src/
 ├── app/
 │   ├── (dashboard)/entities/
-│   │   ├── page.tsx              # Server Component: parse searchParams → service → render
-│   │   ├── loading.tsx           # skeleton (Suspense)
-│   │   ├── error.tsx             # 'use client' — error boundary
+│   │   ├── page.tsx              # static shell + <Suspense> around the data (cacheComponents)
+│   │   ├── error.tsx             # 'use client' — error boundary (retry)
 │   │   └── actions.ts            # 'use server' — create/update/delete
 │   └── api/entities/[id]/
 │       └── route.ts              # GET בלבד — ל־Side Panel מהמפה
@@ -204,12 +204,19 @@ src/
 │   │   ├── EntityMapLoader.tsx   # 'use client' — dynamic(..., { ssr: false })
 │   │   └── EntityLayers.tsx      # 'use client' — נקודות, פוליגונים ו־clusters
 │   ├── table/
-│   │   ├── EntitiesTable.tsx     # 'use client' — מקבל rows כ־props, pagination ו־sorting דרך URL
-│   │   └── EntitiesToolbar.tsx   # 'use client' — search/filters → מעדכן URL
-│   └── entity/
-│       ├── EntityForm.tsx        # 'use client' — טופס ו־geometry, useActionState
-│       ├── EntityDetails.tsx     # 'use client' — useQuery על /api/entities/[id]
-│       └── DeleteEntityDialog.tsx
+│   │   ├── EntitiesSection.tsx   # 'use client' — useTransition + updateQuery → URL, dialogs
+│   │   ├── EntitiesTable.tsx     # 'use client' — <table> רגיל, sorting headers, בחירת שורה
+│   │   ├── EntitiesToolbar.tsx   # 'use client' — search (debounce)/filters
+│   │   ├── EntitiesPagination.tsx
+│   │   └── EntitiesTableSkeleton.tsx
+│   ├── entity/
+│   │   ├── EntityForm.tsx        # 'use client' — טופס ו־geometry, useActionState
+│   │   ├── EntityFormDialog.tsx  # create/edit (edit טוען דרך useEntity)
+│   │   ├── CreateEntityButton.tsx
+│   │   ├── EntityDetails.tsx     # 'use client' — useQuery על /api/entities/[id] (שלב 5)
+│   │   └── DeleteEntityDialog.tsx
+│   ├── ui/                       # shadcn/ui (Radix, RTL)
+│   └── Providers.tsx             # DirectionProvider + QueryClientProvider
 ├── server/                       # כל קובץ כאן: import 'server-only'
 │   ├── db/client.ts
 │   ├── db/schema.ts

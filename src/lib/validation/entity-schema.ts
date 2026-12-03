@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "@/lib/validation/zod-locale";
 
 export const ENTITY_CATEGORIES = [
   "building",
