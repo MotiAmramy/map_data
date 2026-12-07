@@ -17,6 +17,7 @@ import {
   TILE_SOURCES,
   idFilter,
 } from "@/components/map/entity-layers";
+import { BASEMAP_STYLE_URL, INITIAL_CENTER, INITIAL_ZOOM } from "@/components/map/map-config";
 import { buildTilesUrl, type TileFilters } from "@/components/map/tile-url";
 import { EntityDetails } from "@/components/entity/EntityDetails";
 import { publicEnv } from "@/lib/public-env";
@@ -24,9 +25,6 @@ import { parseEntitySearchParams } from "@/lib/validation/search-params";
 import { useSelectionStore } from "@/stores/selection-store";
 import type { BoundingBox } from "@/types/entity";
 
-const BASEMAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-const INITIAL_CENTER: [number, number] = [34.95, 31.7];
-const INITIAL_ZOOM = 7;
 const FIT_PADDING_PX = 80;
 const FOCUS_MAX_ZOOM = 16;
 const FIT_DURATION_MS = 800;

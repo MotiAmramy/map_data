@@ -1,10 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useActionState, useState, type ReactNode } from "react";
 import { createEntity, updateEntity } from "@/app/(dashboard)/entities/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
   SelectContent,
@@ -14,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORY_LABELS, STATUS_LABELS } from "@/lib/entity-labels";
+import { toEntityGeometry } from "@/lib/geo/geometry";
 import { ENTITY_CATEGORIES, ENTITY_STATUSES } from "@/lib/validation/entity-schema";
 import type { ActionResult } from "@/types/action-result";
 import type { Entity, EntityGeometry } from "@/types/entity";
@@ -40,11 +43,16 @@ function Field({ label, htmlFor, children }: { label: string; htmlFor: string; c
   );
 }
 
-/** Points are edited as lon/lat inputs; polygons keep their shape until the geometry editor (stage 7). */
-function buildGeometryJson(existing: EntityGeometry | undefined, lon: string, lat: string): string {
-  if (existing?.type === "Polygon") return JSON.stringify(existing);
-  if (lon.trim() === "" || lat.trim() === "") return "";
-  return JSON.stringify({ type: "Point", coordinates: [Number(lon), Number(lat)] });
+// MapLibre needs `window`, so the editor loads only in the browser.
+const GeometryEditor = dynamic(
+  () => import("@/components/map/GeometryEditor").then((module) => module.GeometryEditor),
+  { ssr: false, loading: () => <Skeleton className="h-72 w-full" /> },
+);
+
+/** Both inputs must parse to a valid position, otherwise there is no point yet. */
+function pointFromInputs(lon: string, lat: string): EntityGeometry | null {
+  if (lon.trim() === "" || lat.trim() === "") return null;
+  return toEntityGeometry({ type: "Point", coordinates: [Number(lon), Number(lat)] });
 }
 
 export function EntityForm({ entity, onSuccess, onCancel }: EntityFormProps) {
@@ -56,8 +64,26 @@ export function EntityForm({ entity, onSuccess, onCancel }: EntityFormProps) {
   const [status, setStatus] = useState<string>(entity?.status ?? "active");
   const [address, setAddress] = useState(entity?.address ?? "");
   const [description, setDescription] = useState(entity?.description ?? "");
+  const [geometry, setGeometry] = useState<EntityGeometry | null>(entity?.geometry ?? null);
   const [lon, setLon] = useState(existingPoint ? String(existingPoint[0]) : "");
   const [lat, setLat] = useState(existingPoint ? String(existingPoint[1]) : "");
+
+  const handleEditorChange = (next: EntityGeometry | null) => {
+    setGeometry(next);
+    if (next?.type === "Point") {
+      setLon(String(next.coordinates[0]));
+      setLat(String(next.coordinates[1]));
+    } else if (next === null) {
+      setLon("");
+      setLat("");
+    }
+  };
+
+  const handleCoordinateChange = (nextLon: string, nextLat: string) => {
+    setLon(nextLon);
+    setLat(nextLat);
+    setGeometry(pointFromInputs(nextLon, nextLat));
+  };
 
   const [state, formAction, isPending] = useActionState(
     async (previousState: ActionResult | null, formData: FormData) => {
@@ -69,12 +95,12 @@ export function EntityForm({ entity, onSuccess, onCancel }: EntityFormProps) {
   );
 
   const fieldErrors = state && !state.isSuccess ? state.fieldErrors : undefined;
-  const polygon = entity?.geometry.type === "Polygon" ? entity.geometry : undefined;
+  const isPolygon = geometry?.type === "Polygon";
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       {entity && <input type="hidden" name="id" value={entity.id} />}
-      <input type="hidden" name="geometry" value={buildGeometryJson(entity?.geometry, lon, lat)} />
+      <input type="hidden" name="geometry" value={geometry ? JSON.stringify(geometry) : ""} />
 
       {state && !state.isSuccess && (
         <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
@@ -152,11 +178,12 @@ export function EntityForm({ entity, onSuccess, onCancel }: EntityFormProps) {
 
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-sm font-medium">מיקום</legend>
-        {polygon ? (
-          <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-            פוליגון ({polygon.coordinates[0]?.length ?? 0} נקודות). עריכת הצורה תתאפשר בעורך הגיאומטריה.
-          </p>
-        ) : (
+        <GeometryEditor
+          value={geometry}
+          onChange={handleEditorChange}
+          isInvalid={Boolean(fieldErrors?.geometry)}
+        />
+        {!isPolygon && (
           <div className="grid grid-cols-2 gap-3" dir="ltr">
             <Field label="Longitude" htmlFor="entity-lon">
               <Input
@@ -165,7 +192,7 @@ export function EntityForm({ entity, onSuccess, onCancel }: EntityFormProps) {
                 step="any"
                 inputMode="decimal"
                 value={lon}
-                onChange={(event) => setLon(event.target.value)}
+                onChange={(event) => handleCoordinateChange(event.target.value, lat)}
                 placeholder="34.7818"
                 aria-invalid={Boolean(fieldErrors?.geometry)}
               />
@@ -177,7 +204,7 @@ export function EntityForm({ entity, onSuccess, onCancel }: EntityFormProps) {
                 step="any"
                 inputMode="decimal"
                 value={lat}
-                onChange={(event) => setLat(event.target.value)}
+                onChange={(event) => handleCoordinateChange(lon, event.target.value)}
                 placeholder="32.0853"
                 aria-invalid={Boolean(fieldErrors?.geometry)}
               />

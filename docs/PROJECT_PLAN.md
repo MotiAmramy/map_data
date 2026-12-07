@@ -205,7 +205,10 @@ src/
 │   ├── map/
 │   │   ├── EntityMap.tsx         # 'use client' — מעטפת MapLibre
 │   │   ├── EntityMapLoader.tsx   # 'use client' — dynamic(..., { ssr: false })
-│   │   └── entity-layers.ts      # layer specs: נקודות, פוליגונים, hover/selected highlight
+│   │   ├── entity-layers.ts      # layer specs: clusters, נקודות, פוליגונים, highlight
+│   │   ├── GeometryEditor.tsx    # Terra Draw — ציור ועריכה של נקודה/פוליגון בתוך הדיאלוג
+│   │   ├── map-config.ts         # basemap ומרכז התחלתי, משותפים לשתי המפות
+│   │   └── tile-url.ts           # tile URL עם פילטרים ו־version
 │   ├── table/
 │   │   ├── EntitiesSection.tsx   # 'use client' — useTransition + updateQuery → URL, dialogs
 │   │   ├── EntitiesTable.tsx     # 'use client' — <table> רגיל, sorting headers, בחירת שורה
@@ -230,7 +233,7 @@ src/
 ├── lib/
 │   ├── validation/entity-schema.ts   # Zod — משותף ללקוח ולשרת
 │   ├── validation/search-params.ts   # Zod לפרסור searchParams
-│   └── geo/geometry.ts               # עזרי GeoJSON/PostGIS
+│   └── geo/geometry.ts               # toEntityGeometry (עיגול, סגירת טבעת, Zod), geometryBounds
 ├── stores/
 │   ├── selection-store.ts            # Zustand — selected/hovered/focusRequest/tilesVersion
 │   └── entity-dialogs-store.ts       # פתיחת דיאלוגים מהטבלה, מה־Side Panel ומה־header

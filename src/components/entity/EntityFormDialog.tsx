@@ -62,11 +62,11 @@ export function EntityFormDialog({ open, onOpenChange, entityId, onSuccess }: En
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? "עריכת ישות" : "ישות חדשה"}</DialogTitle>
           <DialogDescription>
-            {isEdit ? "עדכון פרטי הישות והמיקום שלה." : "הזנת פרטי הישות ומיקום כנקודה."}
+            {isEdit ? "עדכון פרטי הישות והמיקום שלה." : "הזנת פרטי הישות, וציור נקודה או פוליגון על המפה."}
           </DialogDescription>
         </DialogHeader>
         {open &&

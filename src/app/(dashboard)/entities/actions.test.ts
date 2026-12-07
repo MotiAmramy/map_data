@@ -103,3 +103,33 @@ describe("deleteEntity action", () => {
     expect(revalidatePath).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("polygon geometry from the editor", () => {
+  const squareJson = JSON.stringify({
+    type: "Polygon",
+    coordinates: [
+      [
+        [34.78, 32.08],
+        [34.79, 32.08],
+        [34.79, 32.09],
+        [34.78, 32.09],
+        [34.78, 32.08],
+      ],
+    ],
+  });
+
+  it("creates a polygon entity", async () => {
+    const result = await createEntity(null, buildFormData({ geometry: squareJson }));
+    if (!result.isSuccess) throw new Error(result.message);
+    expect((await getEntity(result.id)).geometry.type).toBe("Polygon");
+  });
+
+  it("changes a point entity into a polygon on update", async () => {
+    const created = await createEntity(null, buildFormData());
+    if (!created.isSuccess) throw new Error("setup failed");
+
+    const result = await updateEntity(null, buildFormData({ id: created.id, geometry: squareJson }));
+    expect(result).toEqual({ isSuccess: true, id: created.id });
+    expect((await getEntity(created.id)).geometry).toEqual(JSON.parse(squareJson));
+  });
+});
