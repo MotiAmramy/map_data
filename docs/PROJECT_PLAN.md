@@ -164,8 +164,8 @@ type ActionResult =
 ### וקטורי מפת אריחים
 
 - Martin מפרסם רק את המקורות שמוגדרים ב־`martin/config.yaml` (`auto_publish: false`), ו־cache האריחים כבוי.
-- `/entity_points/{z}/{x}/{y}`: פונקציית PostGIS. מתחת ל־zoom 12 מחזירה clusters, ומ־12 נקודות בודדות.
-- `/entity_polygons/{z}/{x}/{y}`: פונקציית PostGIS. פוליגונים מפושטים לפי zoom, מ־zoom 12 בלבד.
+- `/entity_points/{z}/{x}/{y}`: פונקציית PostGIS. מתחת ל־zoom 14 מחזירה clusters, ומ־14 נקודות בודדות.
+- `/entity_polygons/{z}/{x}/{y}`: פונקציית PostGIS. פוליגונים מפושטים לפי zoom, מ־zoom 14 בלבד.
 - פילטרים: `?category=&status=` מגיעים לפונקציה כ־`query_params`. החיפוש החופשי משפיע על הטבלה בלבד.
 - ריענון אחרי מוטציה: הוספת `?v=tilesVersion` ל־tiles URL והגדלת `tilesVersion` ב־store.
 - אפשרות לעטוף דרך reverse proxy בהמשך.
@@ -300,16 +300,18 @@ src/
 - בדיקת viewport ו־filtering.
 - בדיקות API ו־UI.
 - מדידה של זמן טעינה ו־render.
+- בוצע: `pnpm bench`, בדיקות E2E ב־Playwright (`pnpm test:e2e`). התוצאות והשינויים מתועדים ב־[PERFORMANCE.md](PERFORMANCE.md).
 
 ## 9. אסטרטגיית Clustering
 
 - ה־clustering מתבצע בשרת (PostGIS), כי ה־clustering המובנה של MapLibre עובד רק על GeoJSON בדפדפן.
-- מתחת ל־zoom 12: כל הישויות מקובצות ב־grid גלובלי של 8×8 תאים לאריח (כ־64px). פוליגונים נספרים לפי נקודה מייצגת (`ST_PointOnSurface`). תא עם ישות אחת מחזיר את הישות עצמה, ותא עם כמה ישויות מחזיר cluster עם `point_count` ו־bbox.
-- מ־zoom 12: נקודות בודדות ופוליגונים כצורות, מפושטים בכחצי פיקסל (`ST_Simplify`).
+- מתחת ל־zoom 14: כל הישויות מקובצות ב־grid גלובלי של 8×8 תאים לאריח (כ־64px). פוליגונים נספרים לפי נקודה מייצגת (`ST_PointOnSurface`), שנשמרת מראש בעמודה `anchor` (Web Mercator, generated). תא עם ישות אחת מחזיר את הישות עצמה, ותא עם כמה ישויות מחזיר cluster עם `point_count` ו־bbox.
+- הספירות לא מחושבות מכל הרשומות בכל בקשה: טבלת `entity_grid_cells` מחזיקה ספירות, סכומים וגבולות לכל תא × קטגוריה × סטטוס בשתי רמות (תאי zoom 11 לזומים 0–11, ותאי zoom 13 לזומים 12–13). triggers שומרים עליה מדויקת.
+- מ־zoom 14: נקודות בודדות ופוליגונים כצורות, מפושטים בכחצי פיקסל (`ST_Simplify`).
 - ה־grid גלובלי, ולכן תאים לא נחתכים בגבולות אריחים. כל ישות נספרת באריח אחד בלבד: זה שמכיל את הנקודה המייצגת שלה.
 - לחיצה על cluster מבצעת `fitBounds` ל־bbox שלו, כך שהוא מתפרק.
 - בעת שינוי viewport נטענים רק האריחים הנחוצים לתצוגה.
-- מגבלה ידועה: ב־zoom 0–6 אריח מכסה את כל הארץ, ו־GROUP BY רץ על כל הרשומות. יימדד בשלב 8, והחלופה היא pre-aggregation.
+- ב־1M ישויות כל אריח נוצר בפחות מ־60ms (ראו [PERFORMANCE.md](PERFORMANCE.md)).
 
 ## 10. RTL ו־UX
 

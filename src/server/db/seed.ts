@@ -9,7 +9,8 @@ import { entities } from "./schema.ts";
 import type { EntityCategory, EntityGeometry, EntityStatus } from "../../types/entity.ts";
 
 const DEFAULT_COUNT = 1000;
-const BATCH_SIZE = 500;
+// 6 bound parameters per row; stays well under PostgreSQL's 65,535-parameter limit.
+const BATCH_SIZE = 5000;
 const POLYGON_RATIO = 0.2;
 const RANDOM_SEED = 42;
 const CITY_SPREAD_DEGREES = 0.08;
@@ -136,6 +137,8 @@ async function main() {
       const rows = Array.from({ length: batchLength }, (_, index) => buildEntity(offset + index));
       await db.insert(entities).values(rows);
     }
+    // Refresh planner statistics so the first queries after a large seed use the right indexes.
+    await db.execute(sql`ANALYZE ${entities}`);
     console.log(`Seeded ${count} entities`);
   } finally {
     await client.end();

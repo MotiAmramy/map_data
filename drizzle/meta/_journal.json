@@ -29,6 +29,34 @@
       "when": 1796326616554,
       "tag": "0003_entity_tile_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796651246588,
+      "tag": "0004_entities_anchor",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796715191821,
+      "tag": "0005_entity_grid_cells",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796715249047,
+      "tag": "0006_entity_grid_maintenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796715749405,
+      "tag": "0007_entities_sort_indexes",
+      "breakpoints": true
     }
   ]
 }

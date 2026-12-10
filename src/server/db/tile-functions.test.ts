@@ -5,7 +5,7 @@ import { createEntity } from "@/server/entities/entity-service";
 import type { EntityGeometry, EntityInput } from "@/types/entity";
 import { resetEntities } from "../../../tests/database";
 
-const DETAIL_MIN_ZOOM = 12;
+const DETAIL_MIN_ZOOM = 14;
 const CLUSTER_ZOOM = 7;
 
 type PointFeature = {
@@ -110,6 +110,22 @@ describe("entity_point_features — clustering below detail zoom", () => {
     const features = await pointFeatures({ z: 0, x: 0, y: 0 });
     expect(features.reduce((sum, feature) => sum + feature.point_count, 0)).toBe(3);
   });
+
+  it("clusters with the fine grid just below detail zoom (~600 m cells at zoom 13)", async () => {
+    // ~30 m apart: same cell. ~2 km east: a different cell in the same zoom-12 tile.
+    await createEntity(entity(point(34.7801, 32.0801)));
+    await createEntity(entity(point(34.7804, 32.0802)));
+    const farId = await createEntity(entity(point(34.8, 32.0801)));
+
+    const features = await pointFeatures(tileFor(34.79, 32.08, DETAIL_MIN_ZOOM - 2));
+    expect(features).toHaveLength(2);
+    expect(features).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: null, point_count: 2 }),
+        expect.objectContaining({ id: farId, point_count: 1 }),
+      ]),
+    );
+  });
 });
 
 describe("entity_point_features — detail zoom", () => {
@@ -144,6 +160,17 @@ describe("tile filters (query_params)", () => {
     expect(await pointFeatures(tile, { category: "park" })).toHaveLength(2);
     expect(await pointFeatures(tile, { category: "park", status: "active" })).toHaveLength(1);
     expect(await pointFeatures(tile, { status: "planned" })).toHaveLength(0);
+  });
+
+  it("shows the single entity left in a cluster cell after filtering as itself", async () => {
+    const schoolId = await createEntity(entity(point(34.78, 32.08), { category: "school" }));
+    await createEntity(entity(point(34.781, 32.081), { category: "park" }));
+
+    const tile = tileFor(TEL_AVIV.lon, TEL_AVIV.lat, CLUSTER_ZOOM);
+    expect(await pointFeatures(tile)).toEqual([expect.objectContaining({ id: null, point_count: 2 })]);
+    expect(await pointFeatures(tile, { category: "school" })).toEqual([
+      expect.objectContaining({ id: schoolId, point_count: 1, category: "school" }),
+    ]);
   });
 });
 

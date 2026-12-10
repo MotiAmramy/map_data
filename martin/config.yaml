@@ -1,5 +1,6 @@
 # Martin tile server configuration — only explicitly listed sources are published.
-# Entities are editable, so the server-side tile cache is off (revisit in stage 8 load tests).
+# Entities are editable, so the server-side tile cache is off. Measured at ~1M entities, every tile
+# renders in under ~60 ms warm thanks to the pre-aggregated grid (docs/PERFORMANCE.md).
 cache_size_mb: 0
 
 postgres:
@@ -14,5 +15,5 @@ postgres:
     entity_polygons:
       schema: public
       function: entity_polygons
-      minzoom: 12
+      minzoom: 14
       maxzoom: 14

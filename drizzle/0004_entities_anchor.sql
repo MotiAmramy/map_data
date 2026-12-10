@@ -1,0 +1,2 @@
+ALTER TABLE "entities" ADD COLUMN "anchor" geometry(Point, 3857) GENERATED ALWAYS AS (ST_Transform(CASE WHEN GeometryType("entities"."geometry") = 'POINT' THEN "entities"."geometry" ELSE ST_PointOnSurface("entities"."geometry") END, 3857)) STORED;--> statement-breakpoint
+CREATE INDEX "entities_anchor_gist" ON "entities" USING gist ("anchor");

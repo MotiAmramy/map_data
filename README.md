@@ -32,10 +32,12 @@ pnpm dev                      # → http://localhost:3000
 | `typecheck`   | Generate route types + `tsc --noEmit`                      |
 | `test`        | Vitest (integration tests use the `<db>_test` database)    |
 | `test:watch`  | Vitest in watch mode                                       |
+| `test:e2e`    | Playwright E2E against the dev stack (builds + starts the app unless one runs on :3000; first run: `pnpm exec playwright install chromium`) |
 | `db:generate` | Generate a migration from `src/server/db/schema.ts`        |
 | `db:migrate`  | Apply pending migrations                                   |
 | `db:studio`   | Open Drizzle Studio                                        |
 | `db:seed`     | **Replace** all entities with dev data (`-- --count=N`)    |
+| `bench`       | Tile and list-page latency over HTTP — see `docs/PERFORMANCE.md` |
 
 ## Services
 

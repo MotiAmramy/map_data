@@ -2,12 +2,12 @@ import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 import type { EntityCategory } from "@/types/entity";
 
 /**
- * Martin function sources (see martin/config.yaml and drizzle/0003_entity_tile_functions.sql).
- * Points: clustered below zoom 12, individual from 12. Polygons: shapes from zoom 12.
+ * Martin function sources (see martin/config.yaml and drizzle/0006_entity_grid_maintenance.sql).
+ * Points: clustered below zoom 14, individual from 14. Polygons: shapes from zoom 14.
  */
 export const TILE_SOURCES = {
   points: { id: "entity-points", martinSource: "entity_points", minzoom: 0, maxzoom: 14 },
-  polygons: { id: "entity-polygons", martinSource: "entity_polygons", minzoom: 12, maxzoom: 14 },
+  polygons: { id: "entity-polygons", martinSource: "entity_polygons", minzoom: 14, maxzoom: 14 },
 } as const;
 
 const CATEGORY_COLORS: Record<EntityCategory, string> = {
