@@ -1,6 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/components/map/maplibre-worker";
 import { MapPinIcon, MousePointer2Icon, PentagonIcon, Trash2Icon } from "lucide-react";
 import { Map as MapLibreMap, NavigationControl } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
@@ -53,6 +54,8 @@ export function GeometryEditor({ value, onChange, isInvalid = false }: GeometryE
   const [mode, setMode] = useState<EditorMode>(value ? "select" : "point");
   /** JSON of the geometry this editor last produced or loaded — distinguishes our own echoes from outside edits. */
   const syncedGeometryRef = useRef<string | null>(null);
+  /** True while we replace the drawing ourselves, so Terra Draw's delete events are not echoed back. */
+  const isApplyingValueRef = useRef(false);
   const onChangeRef = useRef(onChange);
   const initialValueRef = useRef(value);
 
@@ -140,7 +143,7 @@ export function GeometryEditor({ value, onChange, isInvalid = false }: GeometryE
         emitFromSnapshot();
       });
       draw.on("change", (_ids, type) => {
-        if (type === "delete") emitFromSnapshot();
+        if (type === "delete" && !isApplyingValueRef.current) emitFromSnapshot();
       });
 
       drawRef.current = draw;
@@ -162,8 +165,13 @@ export function GeometryEditor({ value, onChange, isInvalid = false }: GeometryE
     if (serialized === syncedGeometryRef.current) return;
 
     syncedGeometryRef.current = serialized;
-    draw.clear();
-    if (value) draw.addFeatures([toStoreFeature(value)]);
+    isApplyingValueRef.current = true;
+    try {
+      draw.clear();
+      if (value) draw.addFeatures([toStoreFeature(value)]);
+    } finally {
+      isApplyingValueRef.current = false;
+    }
   }, [isReady, value]);
 
   const changeMode = (nextMode: EditorMode) => {

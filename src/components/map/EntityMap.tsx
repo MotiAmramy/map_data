@@ -1,6 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/components/map/maplibre-worker";
 import {
   Map as MapLibreMap,
   NavigationControl,
